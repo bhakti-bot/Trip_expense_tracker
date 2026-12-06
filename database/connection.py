@@ -4,6 +4,7 @@ from pymongo import AsyncMongoClient
 from pymongo.asynchronous.database import AsyncDatabase
 from dotenv import load_dotenv
 
+
 load_dotenv()
 
 MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
@@ -35,6 +36,8 @@ async def connect_to_mongo():
         db_instance.db = None
 
         raise
+    
+
 
 
 async def close_mongo_connection():

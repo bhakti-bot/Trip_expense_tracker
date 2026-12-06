@@ -2,6 +2,8 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, EmailStr
 from passlib.context import CryptContext
 from database.connection import get_db
+from schemas.user_schema import UserCreate
+from services.user import create_user
 
 router = APIRouter(
     prefix="/auth",      # Adds /auth before all routes in this file
@@ -40,30 +42,61 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
 
 
-# Register Endpoint -> POST /auth/register
-@router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(data: RegisterRequest):
-    db = get_db()
+# # Register Endpoint -> POST /auth/register
+# @router.post("/register", status_code=status.HTTP_201_CREATED)
+# async def register(data: RegisterRequest):
+#     db = get_db()
     
-    # 1. Check if email is already registered
-    existing_user = await db["users"].find_one({"email": data.email})
+#     # 1. Check if email is already registered
+#     existing_user = await db["users"].find_one({"email": data.email})
+#     if existing_user:
+#         raise HTTPException(
+#             status_code=status.HTTP_400_BAD_REQUEST,
+#             detail="Email is already registered"
+#         )
+    
+#     # 2. Hash the password and prepare user document
+#     new_user = {
+#         "name": data.name,
+#         "email": data.email,
+#         "password": hash_password(data.password)
+#     }
+    
+#     # 3. Insert into MongoDB
+#     result = await db["users"].insert_one(new_user)
+    
+#     return {
+#         "message": "User registered successfully",
+#         "user_id": str(result)
+#     }
+
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+async def register(data: UserCreate):
+
+    db = get_db()
+
+    # Check whether email already exists
+    existing_user = await db["users"].find_one(
+        {"email": data.email}
+    )
+
     if existing_user:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=400,
             detail="Email is already registered"
         )
-    
-    # 2. Hash the password and prepare user document
+
+    # Prepare user data
     new_user = {
         "name": data.name,
         "email": data.email,
         "password": hash_password(data.password)
     }
-    
-    # 3. Insert into MongoDB
-    result = await db["users"].insert_one(new_user)
-    
+
+    # Call user_service.py
+    user_id = await create_user(new_user)
+
     return {
         "message": "User registered successfully",
-        "user_id": str(result)
+        "user_id": user_id
     }
